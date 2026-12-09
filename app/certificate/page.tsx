@@ -4,9 +4,10 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { SCENARIOS } from '@/data/scenarios';
+import { THEORY_TOPICS } from '@/data/theory';
 import { sound } from '@/lib/sound';
 import Navbar from '@/components/ui/Navbar';
-import { Award, Download, Lock, Sparkles, Share2, Check } from 'lucide-react';
+import { Award, Download, Lock, Sparkles, Share2, Check, CheckCircle2, Circle, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CertificatePage() {
@@ -22,9 +23,35 @@ export default function CertificatePage() {
         }
     }, [profile, fullName]);
 
-    const isUnlocked = profile
-        ? profile.completedScenarios.length >= SCENARIOS.length
-        : false;
+    const isTheoryDone = (profile?.completedTheory?.length || 0) >= THEORY_TOPICS.length;
+    const isScenariosDone = (profile?.completedScenarios?.length || 0) >= SCENARIOS.length;
+    const isWebDone = (profile?.completedWebInspects?.length || 0) >= 1;
+    const isChecklistDone = (profile?.completedChecklist?.length || 0) >= 5;
+
+    const isUnlocked = isTheoryDone && isScenariosDone && isWebDone && isChecklistDone;
+
+    const requirements = [
+        {
+            label: `Módulo de Teoría (${Math.min(profile?.completedTheory?.length || 0, THEORY_TOPICS.length)}/${THEORY_TOPICS.length} temas)`,
+            done: isTheoryDone,
+            href: '/theory',
+        },
+        {
+            label: `Detector de Chats (${Math.min(profile?.completedScenarios?.length || 0, SCENARIOS.length)}/${SCENARIOS.length} casos)`,
+            done: isScenariosDone,
+            href: '/play/simulator',
+        },
+        {
+            label: `Inspector de Páginas Web (${Math.min(profile?.completedWebInspects?.length || 0, 1)}/1 reto)`,
+            done: isWebDone,
+            href: '/play/web-inspector',
+        },
+        {
+            label: `Checklist de Blindaje (${Math.min(profile?.completedChecklist?.length || 0, 5)}/5 pasos)`,
+            done: isChecklistDone,
+            href: '/tools/checklist',
+        },
+    ];
 
     const drawCertificate = useCallback(() => {
         const canvas = canvasRef.current;
@@ -58,7 +85,7 @@ export default function CertificatePage() {
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 46px sans-serif';
-        ctx.fillText('CERTIFICADO DE RECONOCIMIENTO', width / 2, 185);
+        ctx.fillText('CERTIFICADO DE GRADUACIÓN', width / 2, 185);
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = '22px sans-serif';
@@ -78,12 +105,12 @@ export default function CertificatePage() {
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '21px sans-serif';
         ctx.fillText(
-            'Por haber completado satisfactoriamente el entrenamiento práctico en',
+            'Por haber completado al 100% el entrenamiento teórico y práctico en',
             width / 2,
             405
         );
         ctx.fillText(
-            'Detección de Phishing, Protección de Cuentas y Privacidad Digital.',
+            'Detección de Phishing, Inspección Web, Protección de Cuentas y Privacidad.',
             width / 2,
             438
         );
@@ -91,7 +118,7 @@ export default function CertificatePage() {
         ctx.fillStyle = '#10b981';
         ctx.font = 'bold 20px monospace';
         ctx.fillText(
-            `AULA: ${profile.classroomCode}   •   PUNTAJE: ${profile.xp} XP`,
+            `AULA: ${profile.classroomCode}   •   PUNTAJE FINAL: ${profile.xp} XP`,
             width / 2,
             505
         );
@@ -150,29 +177,46 @@ export default function CertificatePage() {
 
     return (
         <div className="flex-1 flex flex-col">
-            <Navbar showBack backHref="/play" title="Certificado y Reporte" />
+            <Navbar showBack backHref="/play" title="Certificado Oficial" />
 
-            <div className="p-5 md:p-8 space-y-5 flex-1">
+            <div className="p-5 md:p-8 max-w-3xl w-full mx-auto space-y-5 flex-1">
                 {!isUnlocked ? (
-                    <div className="my-auto text-center bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                        <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center">
-                            <Lock className="w-8 h-8 text-slate-400" />
-                        </div>
-                        <div className="space-y-1.5">
-                            <h2 className="text-lg font-bold text-white">Certificado Bloqueado</h2>
-                            <p className="text-xs text-slate-400 leading-relaxed">
-                                Completa los <strong className="text-white">{SCENARIOS.length} casos</strong> del Detector de Chats para desbloquear tu diploma oficial descargable.
-                            </p>
-                            <p className="text-xs font-mono text-emerald-400 pt-1">
-                                Progreso actual: {profile.completedScenarios.length} / {SCENARIOS.length}
+                    <div className="my-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+                        <div className="text-center space-y-2">
+                            <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center">
+                                <Lock className="w-8 h-8 text-amber-400" />
+                            </div>
+                            <h2 className="text-lg font-bold text-white">Requisitos para tu Diploma</h2>
+                            <p className="text-xs text-slate-400 max-w-md mx-auto">
+                                Completa los 4 módulos del programa para desbloquear tu certificado oficial de graduación. Toca cualquier requisito pendiente para ir directo a completarlo:
                             </p>
                         </div>
-                        <Link
-                            href="/play/simulator"
-                            className="inline-block w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs transition"
-                        >
-                            Ir al Detector de Chats
-                        </Link>
+
+                        <div className="space-y-2.5">
+                            {requirements.map((req, idx) => (
+                                <Link
+                                    key={idx}
+                                    href={req.href}
+                                    className={`flex items-center justify-between p-3.5 rounded-xl border text-xs font-semibold transition ${req.done
+                                            ? 'bg-emerald-950/25 border-emerald-500/30 text-emerald-300'
+                                            : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-200'
+                                        }`}
+                                >
+                                    <div className="flex items-center gap-2.5">
+                                        {req.done ? (
+                                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                        ) : (
+                                            <Circle className="w-4 h-4 text-amber-400 shrink-0" />
+                                        )}
+                                        <span>{req.label}</span>
+                                    </div>
+                                    <span className="text-[11px] flex items-center gap-1">
+                                        {req.done ? 'Listo' : 'Completar'}
+                                        <ChevronRight className="w-3.5 h-3.5" />
+                                    </span>
+                                </Link>
+                            ))}
+                        </div>
                     </div>
                 ) : (
                     <>
@@ -180,11 +224,11 @@ export default function CertificatePage() {
                             <Award className="w-7 h-7 text-emerald-400 shrink-0" />
                             <div>
                                 <h2 className="text-sm font-bold text-emerald-300 flex items-center gap-1">
-                                    <span>¡Diploma Desbloqueado!</span>
+                                    <span>¡Felicitaciones! Has completado el 100% del curso</span>
                                     <Sparkles className="w-3.5 h-3.5" />
                                 </h2>
                                 <p className="text-xs text-slate-300">
-                                    Escribe tus nombres y apellidos reales para imprimirlo en tu certificado.
+                                    Escribe tus nombres y apellidos reales para descargar tu diploma oficial.
                                 </p>
                             </div>
                         </div>
